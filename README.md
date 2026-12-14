@@ -65,7 +65,7 @@
 * [Telegram](https://t.me/jarvisxupdates)
 ***
 #### THANKS TO
-- [INRL ❤️](https://github.com/inrl-official) <br>
+- [INRL ❤️](https://github.com/INR-L) <br>
 
 [LOGIN]: https://lokixer.koyeb.app/
 [DEPLOY]: https://jarvis-md.vercel.app/deploy
