@@ -9,7 +9,7 @@ Jarvis - Loki-Xer
 
 ------------------------------------------------------------------------------------------------------------------------------------------------------*/
 
-const { System, isPrivate, config, toAudio, instaDL, apkDl, pinDl, spotifyMetaData, getPlaylistData, tiktokDl, spotifyAlbum } = require("../lib/");
+const { System, isPrivate, config, toAudio, instaDL, fdroid, pinDl, spotifyMetaData, getPlaylistData, tiktokDl, spotifyAlbum } = require("../lib/");
 const { extractUrlsFromText, sleep, getJson, isUrl, IronMan, getBuffer, resolveInstagramShare, isNeedResolve } = require('./client/');
 
 
@@ -142,10 +142,16 @@ System({
   type: 'download',
   desc: 'Downloads and sends an app '
 }, async (message, match, m) => {
-  let appId = match || m.reply_message.text;
-  if (!appId) return await message.reply('*Nᴇᴇᴅ ᴀɴ ᴀᴘᴘ ɴᴀᴍᴇ*\n*Exᴀᴍᴘʟᴇ: ꜰʀᴇᴇ ꜰɪʀᴇ*');
-  const result= await apkDl(appId);
-  return await message.reply({ url: result.link }, { mimetype: 'application/vnd.android.package-archive', fileName: result.appname, caption: `*App Name:* ${result.appname}\n*Developer:* ${result.developer}`, quoted: message.data }, "document");
+	match = message.quoted ? message.reply_message.text : match;
+	const isPackage = /^\w+(\.\w+)+$/.test(match);
+	const result = isPackage ? [{ packageName: match }] : await fdroid.search(match, 12);
+	if (!result.length) return await message.reply("_*No results found*_");
+	if (result.length > 1) {
+		const values = result.map((v, i) => ({ displayText: `*${i + 1}. ${v.name}*\n\n📦 ${v.packageName}\n\n${v.summary}`, id: `fdroid ${v.packageName}` }));
+		return await message.send(`〔 *F-DROID SEARCH* 〕\n\n🔎 *Query:* ${match}\n📦 *Found:* ${result.length} apps\n\n👇 _Select an app to get its APK_\n`, { values, onlyOnce: false, withPrefix: true, participates: [message.sender] }, "poll");
+	};
+	const app = await fdroid.apk(result[0].packageName);
+	return await message.reply({ url: app.apk }, { mimetype: 'application/vnd.android.package-archive', fileName: `${app.name}.apk`, caption: `*App Name:* ${app.name}\n*Package:* ${app.packageName}\n*Version:* ${app.versionName}`, quoted: message.data }, "document");
 });
 
 System({
