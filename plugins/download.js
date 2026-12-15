@@ -150,6 +150,7 @@ System({
 		const values = result.map((v, i) => ({ displayText: `*${i + 1}. ${v.name}*\n\n📦 ${v.packageName}\n\n${v.summary}`, id: `fdroid ${v.packageName}` }));
 		return await message.send(`〔 *F-DROID SEARCH* 〕\n\n🔎 *Query:* ${match}\n📦 *Found:* ${result.length} apps\n\n👇 _Select an app to get its APK_\n`, { values, onlyOnce: false, withPrefix: true, participates: [message.sender] }, "poll");
 	};
+	await message.send('*Downloading ' + result[0].packageName);
 	const app = await fdroid.apk(result[0].packageName);
 	return await message.reply({ url: app.apk }, { mimetype: 'application/vnd.android.package-archive', fileName: `${app.name}.apk`, caption: `*App Name:* ${app.name}\n*Package:* ${app.packageName}\n*Version:* ${app.versionName}`, quoted: message.data }, "document");
 });
