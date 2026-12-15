@@ -35,7 +35,7 @@ System({
     let results = query ? await pstar.search(query) : await pstar.list();
     if(!results?.length) return await message.reply("_*No results found*_");
     if(results.length > 1) {
-      let values = results.sort(() => Math.random() - 0.5).slice(0, 10).map((v, i) => ({ displayText: `${i + 1}. ${v.name} (${v.age}, ${v.country})`.slice(0, 90), id: `pstar ${v.url}` }));
+      let values = results.sort(() => Math.random() - 0.5).slice(0, 10).map(v => ({ displayText: `*${v.name}*\n*Age :* ${v.age ?? 'N/A'}\n*Country :* ${v.country ?? 'N/A'}`.slice(0, 100), id: `pstar ${v.url}` }));
       return await message.send(`\nResults for: ${query || 'Random picks'}\n\n`, { values, onlyOnce: false, withPrefix: true, participates: [message.sender] }, "poll");
     };
     profileUrl = results[0].url;
@@ -43,7 +43,7 @@ System({
   let profile = await pstar.profile(profileUrl);
   if(!profile?.name) return await message.reply("_*No results found*_");
   let { age, birthday, nationality, height, hair, eyes, status, years_active } = profile.stats || {};
-  let caption = `*${profile.name.replace(/ age, height & measurements/i, '')}*\nAge: ${age || 'N/A'}\nBirthday: ${birthday || 'N/A'}\nNationality: ${nationality || 'N/A'}\nHeight: ${height || 'N/A'}\nHair: ${hair || 'N/A'}\nEyes: ${eyes || 'N/A'}\nStatus: ${status || 'N/A'}\nActive: ${years_active || 'N/A'}\n\n${profile.url}`;
+  let caption = `*${profile.name.replace(/ age, height & measurements/i, '')}*\n\n*Age :* ${age || 'N/A'}\n*Birthday :* ${birthday || 'N/A'}\n*Nationality :* ${nationality || 'N/A'}\n*Height :* ${height || 'N/A'}\n*Hair :* ${hair || 'N/A'}\n*Eyes :* ${eyes || 'N/A'}\n*Status :* ${status || 'N/A'}\n*Active :* ${years_active || 'N/A'}\n\n${profile.url}`;
   if(profile.photo) return await message.send(profile.photo, { caption }, 'img');
   await message.send(caption);
 });
