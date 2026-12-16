@@ -23,6 +23,7 @@ const {
     webp2mp4,
     setData,
     getData,
+    bgRemoval,
     translate,
     makeUrl,
     upscaleImage
@@ -186,17 +187,21 @@ System({
     const types = ["imageMessage", "documentMessage", "albumMessage"];
     if (!(types.includes(message.type) || (message.quoted && types.includes(message.reply_message.type)))) return message.reply("*Reply to an image*");
     const db = await getData(message.user.id);
-    if (!db.removeBg) return message.reply(`*Dear user, get an API key to use this command. Sign in to remove.bg and get an API key. After that, use* \n\n *${message.prefix} rbg key: _your API key_* \n\n Sign in here: https://www.remove.bg/dashboard#api-key`);
     const list = message.quoted && message.reply_message.type === "albumMessage" ? (message.store.album.get(message.reply_message.id) || []) : [types.includes(message.type) ? message : message.reply_message];
     if (!list.length) return await message.reply("_Album media not found_");
     for (const m of list) {
         const { buff, mime } = await message.client.save(m);
         if (!mime.startsWith('image/')) continue;
-        const tmp = `./rbg_${Date.now()}.${mime.split('/')[1]}`;
-        fs.writeFileSync(tmp, buff);
-        let out = await removeBg(tmp, db.removeBg.message);
-        fs.unlinkSync(tmp);
-        if (!out) { await message.reply("*Error in api key or can't upload to remove.bg*"); continue; };
+        let out;
+        try { out = await bgRemoval(buff, mime); } catch { out = false; };
+        if (!out) {
+            if (!db?.removeBg) return message.reply(`*Free server is busy right now. Get an API key to use this command. Sign in to remove.bg and get an API key. After that, use* \n\n *${message.prefix} rbg key: _your API key_* \n\n Sign in here: https://www.remove.bg/dashboard#api-key`);
+            const tmp = `./rbg_${Date.now()}.${mime.split('/')[1]}`;
+            fs.writeFileSync(tmp, buff);
+            out = await removeBg(tmp, db.removeBg.message);
+            fs.unlinkSync(tmp);
+            if (!out) { await message.reply("*Error in api key or can't upload to remove.bg*"); continue; };
+        };
         await message.reply(out, {}, "image");
     };
     return true;
