@@ -1,13 +1,24 @@
 const sharp = require('sharp');
+const ffmpeg = require('fluent-ffmpeg');
 const zlib = require('zlib');
+const fs = require('fs');
+const os = require('os');
 const path = require('path');
+const crypto = require('crypto');
 
 const imageExt = ["jpg", "jpeg", "png", "webp", "gif", "bmp", "tiff", "tif", "ico"];
+const videoExt = ["mp4", "m4v", "mov", "mkv", "3gp", "webm"];
 const archiveExt = ["zip", "docx", "xlsx", "pptx", "odt", "ods", "odp", "epub", "jar", "apk"];
 const textExt = ["json", "css", "js", "jsx", "ts", "tsx", "html", "htm", "svg", "xml", "md", "txt", "csv", "yaml", "yml", "toml", "ini", "cfg", "conf", "log", "sql", "sh", "bat", "ps1", "py", "rb", "php", "java", "c", "cpp", "h", "go", "rs", "swift", "kt"];
 
 const mimeTypes = {
   webp: "image/webp",
+  mp4: "video/mp4",
+  m4v: "video/x-m4v",
+  mov: "video/quicktime",
+  mkv: "video/x-matroska",
+  "3gp": "video/3gpp",
+  webm: "video/webm",
   pdf: "application/pdf",
   zip: "application/zip",
   json: "application/json",
@@ -26,6 +37,7 @@ const getExt = (name) => path.extname(name || "").slice(1).toLowerCase();
 const getType = (name) => {
   const ext = getExt(name);
   if (imageExt.includes(ext)) return "image";
+  if (videoExt.includes(ext)) return "video";
   if (textExt.includes(ext)) return "text";
   if (archiveExt.includes(ext)) return "archive";
   if (ext === "pdf") return "pdf";
@@ -161,6 +173,33 @@ async function compressArchive(buffer) {
   }
 };
 
+// re-encodes the video in the same container, quality 1-100 (higher = better quality)
+async function compressVideo(buffer, ext, quality = 80) {
+  const crf = 51 - Math.round(quality * 0.3);
+  const id = crypto.randomUUID();
+  const input = path.join(os.tmpdir(), `${id}-in.${ext}`);
+  const output = path.join(os.tmpdir(), `${id}-out.${ext}`);
+  const codec = ext === "webm"
+    ? ["-c:v libvpx-vp9", `-crf ${crf + 4}`, "-b:v 0", "-deadline realtime", "-cpu-used 5", "-c:a libopus", "-b:a 96k"]
+    : ["-c:v libx264", `-crf ${crf}`, "-preset veryfast", "-pix_fmt yuv420p", "-c:a aac", "-b:a 96k", "-movflags +faststart"];
+
+  try {
+    await fs.promises.writeFile(input, buffer);
+    await new Promise((resolve, reject) => {
+      ffmpeg(input)
+        .outputOptions([...codec, "-vf scale=trunc(iw/2)*2:trunc(ih/2)*2"])
+        .output(output)
+        .on("end", resolve)
+        .on("error", reject)
+        .run();
+    });
+    const result = await fs.promises.readFile(output);
+    return result.length < buffer.length ? result : buffer;
+  } finally {
+    await Promise.allSettled([fs.promises.unlink(input), fs.promises.unlink(output)]);
+  }
+};
+
 async function compress(buffer, filename, quality = 80) {
   const type = getType(filename);
   if (type === "unsupported") throw new Error("Unsupported format");
@@ -171,6 +210,8 @@ async function compress(buffer, filename, quality = 80) {
   if (type === "image") {
     result = await sharp(buffer).webp({ quality }).toBuffer();
     ext = "webp";
+  } else if (type === "video") {
+    result = await compressVideo(buffer, ext, quality);
   } else if (type === "pdf") {
     result = await compressPdf(buffer);
   } else if (type === "archive") {
@@ -181,6 +222,7 @@ async function compress(buffer, filename, quality = 80) {
 
   return {
     buffer: result,
+    type,
     fileName: `${path.basename(filename, path.extname(filename))}-compressed.${ext}`,
     mimetype: mimeTypes[ext] || "application/octet-stream",
     before: formatSize(buffer.length),
