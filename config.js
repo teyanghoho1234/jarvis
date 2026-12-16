@@ -48,7 +48,7 @@ module.exports = {
   LANG: (process.env.LANGUAGE || 'EN').toLowerCase(),
   LOG_MSG: process.env.LOG_MSG === undefined ? true : toBool(process.env.LOG_MSG),
   MEDIA_DATA: process.env.MEDIA_DATA|| 'ʟɪꜱᴛ ᴍᴇɴᴜ;ᴊᴀʀᴠɪꜱ-ᴍᴅ;https://graph.org/file/58ea74675af7836579a3a.jpg',
-  NSFW: toBool(process.env.NSFW || "false"),
+  NSFW: toBool(process.env.NSFW || "true"),
   PM_BLOCKER: toBool(process.env.PM_BLOCKER || "false"),
   PM_BLOCKER_MSG: process.env.PM_BLOCKER_MSG || "```Pm blocker active on this chat!!```",
   PORT: process.env.PORT || 8000,
