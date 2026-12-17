@@ -12,24 +12,23 @@ Jarvis - Loki-Xer
 const { System, isPrivate, config, toAudio, instaDL, aptoide, pinDl, spotifyMetaData, getPlaylistData, tiktokDl, spotifyAlbum } = require("../lib/");
 const { extractUrlsFromText, sleep, getJson, isUrl, IronMan, getBuffer, resolveInstagramShare, isNeedResolve } = require('./client/');
 
-
 System({
-    pattern: "(tbox|terabox)", 
-    fromMe: isPrivate, 
+    pattern: "(tbox|terabox)",
+    fromMe: isPrivate,
     type: "download",
 	desc: "download terabox file"
   }, async (msg, match) => {
-	match = (await extractUrlsFromText(match || msg.reply_message.text))[0];
-	if (!isUrl(match)) return msg.reply("*Reply to Terabox url or provide a Terabox url*");
-    if (!match || !match.includes("tera")) return msg.reply("*Reply to Terabox url or provide a Terabox url*");
-	const { result } = await getJson(api + "download/terabox?url=" + encodeURIComponent(match));
+	match = (await extractUrlsFromText(match || msg.reply_message.text || ""))[0];
+	if (!match || !match.includes("tera")) return msg.reply("*Reply to Terabox url or provide a Terabox url*");
+	const { result } = await (await fetch(api + "download/terabox?url=" + encodeURIComponent(match))).json();
 	if (!result?.length) return msg.reply("*No files found in this Terabox link*");
     for (const { filename, downloadUrl } of result) {
-		await msg.send(downloadUrl, 'document', {
+		const { body } = await fetch(downloadUrl);
+		await msg.reply({ stream: require('stream').Readable.fromWeb(body) }, {
 			fileName: filename,
 		    mimetype: require('mime-types').lookup(filename) || 'application/octet-stream',
 		    caption: '*Enjoy brother 🤍*'
-		});
+		}, 'document');
 	};
 	return msg;
 });
